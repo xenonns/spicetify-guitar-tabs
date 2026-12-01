@@ -41,15 +41,6 @@
     { id: "web", label: "Web search", key: "3", home: "https://duckduckgo.com/?q=guitar+tabs" }
   ];
 
-  const ICONS = {
-    expand: `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v4M6 14H2v-4M14 2l-4.5 4.5M2 14l4.5-4.5"/></svg>`,
-    collapse: `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6h-4V2M2 10h4v4M10 6l4.5-4.5M6 10l-4.5 4.5"/></svg>`,
-    close: `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>`,
-    tuner: `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 2v5.5a2.5 2.5 0 0 0 5 0V2M8 10v4M6 14h4"/></svg>`,
-    mic: `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5V15"/></svg>`,
-    watermark: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.8 2.2a2.8 2.8 0 0 0-3.96 0l-2.3 2.3a1 1 0 0 0 0 1.42l.35.35-3.42 3.42a5.5 5.5 0 0 0-6.56 1.02 5.5 5.5 0 0 0-.9 6.67 4.2 4.2 0 0 0 .93 4.68 4.2 4.2 0 0 0 4.68.93 5.5 5.5 0 0 0 6.67-.9 5.5 5.5 0 0 0 1.02-6.56l3.42-3.42.35.35a1 1 0 0 0 1.42 0l2.3-2.3a2.8 2.8 0 0 0 0-3.96l-4-4ZM8.5 17.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z"/></svg>`
-  };
-
   // ───────────────────────── Small helpers ─────────────────────────
 
   const safeGet = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
@@ -130,6 +121,7 @@
     }
   }
 
+  // Tries public CORS relays two at a time and returns the first result the validator accepts.
   async function runBoundedRelay(targetUrl, validate, timeoutMs = 4000) {
     const enc = encodeURIComponent(targetUrl);
     const relays = [
@@ -185,6 +177,7 @@
     return `https://www.songsterr.com/a/wsa/${slugify(artist)}-${slugify(best.title || track.cleanTitle || "song")}-tab-s${id}`;
   }
 
+  // Finds a direct page URL by scraping DuckDuckGo Lite results.
   function resolveDirectUrlViaSearch(query, urlPattern) {
     return runBoundedRelay(`https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}`, (html) => {
       if (!html || typeof html !== "string") return null;
@@ -225,6 +218,7 @@
   const tabCache = { songsterr: new Map(), ug: new Map() };
   const tabInFlight = { songsterr: new Map(), ug: new Map() };
 
+  // Resolves a tab source for a track. Always resolves to { url, isDirect }.
   async function resolveTab(id, track) {
     if (!finders[id]) return { url: fallbackUrl(id, track), isDirect: false };
     const cache = tabCache[id];
@@ -281,6 +275,7 @@
 
   // ───────────────────────── Pitch detection ─────────────────────────
 
+  // YIN pitch detection. Returns frequency in Hz, or -1 when there is no clear pitch.
   function detectPitchYIN(buffer, sampleRate) {
     const halfLen = Math.floor(buffer.length / 2);
     let energy = 0;
@@ -325,6 +320,7 @@
     return freq >= 35 && freq <= 1200 ? freq : -1;
   }
 
+  // Compares a frequency to the nearest string in the tuning (or the nearest chromatic note if far off).
   function evaluatePitch(freq, strings) {
     let best = null;
     for (const [label, target] of strings) {
@@ -362,11 +358,6 @@
       ui.needle.classList.toggle("sgt-ok", inTune);
     };
 
-    const setMicLabel = (label, active = false) => {
-      ui.mic.innerHTML = `${ICONS.mic}<span>${escapeHtml(label)}</span>`;
-      ui.mic.classList.toggle("sgt-on", active);
-    };
-
     function stopMic() {
       session++;
       running = false;
@@ -377,7 +368,8 @@
       micCtx?.close().catch(() => {});
       micCtx = null;
       ui.mic.disabled = false;
-      setMicLabel("Mic", false);
+      ui.mic.textContent = "Mic";
+      ui.mic.classList.remove("sgt-on");
     }
 
     function destroy() {
@@ -431,7 +423,7 @@
 
       const id = ++session;
       ui.mic.disabled = true;
-      setMicLabel("Starting…", false);
+      ui.mic.textContent = "Starting…";
       let stream = null;
 
       try {
@@ -454,7 +446,8 @@
 
         running = true;
         ui.mic.disabled = false;
-        setMicLabel("Stop", true);
+        ui.mic.textContent = "Stop";
+        ui.mic.classList.add("sgt-on");
         show({ text: "Pluck one string" });
 
         let lastCheck = 0;
@@ -508,15 +501,14 @@
         --sgt-text-tertiary: hsla(0, 0%, 100%, 0.36);
         --sgt-tint: rgba(255, 255, 255, 0.06);
         --sgt-tint-hover: rgba(255, 255, 255, 0.11);
-        --sgt-tint-active: rgba(255, 255, 255, 0.16);
         --sgt-hairline: rgba(255, 255, 255, 0.09);
         --sgt-hairline-strong: rgba(255, 255, 255, 0.18);
         --sgt-success: rgba(110, 231, 160, 0.95);
         --sgt-warning: rgba(255, 195, 110, 0.95);
         --sgt-liquid-edge:
-          inset 0 1px 0 rgba(255, 255, 255, 0.32),
+          inset 0 1px 0 rgba(255, 255, 255, 0.34),
           inset 0 0 0 1px rgba(255, 255, 255, 0.12),
-          inset 0 -1px 0 rgba(255, 255, 255, 0.16);
+          inset 0 -1px 0 rgba(255, 255, 255, 0.18);
         --sgt-liquid-cast:
           0 32px 72px -12px rgba(6, 8, 16, 0.78),
           0 10px 24px -4px rgba(6, 8, 16, 0.45);
@@ -529,36 +521,17 @@
         align-items: center;
         justify-content: center;
         padding: 20px;
-        background: rgba(6, 8, 14, 0);
-        -webkit-backdrop-filter: blur(0px);
-        backdrop-filter: blur(0px);
+        background: rgba(6, 8, 14, 0.62);
+        -webkit-backdrop-filter: blur(10px) saturate(1.4);
+        backdrop-filter: blur(10px) saturate(1.4);
         font-family: var(--encore-body-font-stack, var(--font-family, CircularSp, -apple-system, BlinkMacSystemFont, system-ui, sans-serif));
         -webkit-font-smoothing: antialiased;
-        transition:
-          background-color 0.24s var(--sgt-ease),
-          -webkit-backdrop-filter 0.24s var(--sgt-ease),
-          backdrop-filter 0.24s var(--sgt-ease);
-      }
-
-      #${MODAL_ID}.is-open {
-        background: rgba(6, 8, 14, 0.58);
-        -webkit-backdrop-filter: blur(8px);
-        backdrop-filter: blur(8px);
-      }
-
-      #${MODAL_ID}.is-closing {
-        pointer-events: none;
-        background: rgba(6, 8, 14, 0);
-        -webkit-backdrop-filter: blur(0px);
-        backdrop-filter: blur(0px);
-        transition-duration: 0.16s;
+        animation: sgt-overlay-in 0.2s var(--sgt-ease);
       }
 
       /* ── Liquid Glass Surface ───────────────────────────────────────── */
       .sgt-card {
         position: relative;
-        isolation: isolate;
-        overflow: hidden;
         width: 100%;
         max-width: 660px;
         max-height: 88vh;
@@ -568,56 +541,15 @@
         padding: 22px 24px 18px;
         border-radius: 18px;
         color: var(--sgt-text-primary);
-        background: linear-gradient(165deg, rgba(34, 35, 44, 0.78) 0%, rgba(18, 19, 26, 0.88) 100%);
-        -webkit-backdrop-filter: blur(36px) saturate(1.7);
-        backdrop-filter: blur(36px) saturate(1.7);
+        background: linear-gradient(165deg, rgba(34, 36, 46, 0.9) 0%, rgba(18, 19, 26, 0.95) 100%);
         box-shadow: var(--sgt-liquid-cast), var(--sgt-liquid-edge);
-        opacity: 0;
-        transform: scale(0.96) translateY(6px);
-        transition:
-          opacity 0.24s var(--sgt-ease),
-          transform 0.24s var(--sgt-ease),
-          max-width 0.3s var(--sgt-ease),
-          height 0.3s var(--sgt-ease);
-      }
-
-      #${MODAL_ID}.is-open .sgt-card {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-      }
-
-      #${MODAL_ID}.is-closing .sgt-card {
-        opacity: 0;
-        transform: scale(0.97) translateY(4px);
-        transition-duration: 0.16s;
+        animation: sgt-modal-in 0.24s var(--sgt-ease);
+        transition: max-width 0.28s var(--sgt-ease), height 0.28s var(--sgt-ease);
       }
 
       .sgt-card.sgt-wide {
         max-width: 1080px;
         height: 88vh;
-      }
-
-      /* Cropped background brand mark (NoticeDialog.css inspired) */
-      .sgt-watermark {
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        pointer-events: none;
-        overflow: hidden;
-      }
-
-      .sgt-watermark svg {
-        position: absolute;
-        top: -22%;
-        right: -14%;
-        width: 54%;
-        color: rgba(255, 255, 255, 0.045);
-        transform: rotate(-24deg);
-        transition: transform 0.7s var(--sgt-ease);
-      }
-
-      #${MODAL_ID}.is-open .sgt-watermark svg {
-        transform: rotate(-14deg);
       }
 
       /* ── Layout Helpers ─────────────────────────────────────────────── */
@@ -632,7 +564,7 @@
         justify-content: space-between;
       }
 
-      /* ── Header & Grouped Window Capsule ────────────────────────────── */
+      /* ── Header & Grouped Window Capsule (GroupedViewControls.css) ───── */
       .sgt-header {
         display: flex;
         align-items: flex-start;
@@ -680,7 +612,6 @@
         font-weight: 600;
       }
 
-      /* Frosted Capsule for Window Chrome (GroupedViewControls.css) */
       .sgt-window-capsule {
         display: inline-flex;
         align-items: center;
@@ -705,6 +636,7 @@
         border-radius: 50%;
         background: transparent;
         color: var(--sgt-text-secondary);
+        font-size: 15px;
         cursor: pointer;
         transition:
           background-color 0.15s ease,
@@ -734,9 +666,9 @@
         flex-wrap: wrap;
         padding: 5px;
         border-radius: 13px;
-        background: rgba(0, 0, 0, 0.26);
+        background: rgba(0, 0, 0, 0.28);
         box-shadow:
-          inset 0 1px 2px rgba(0, 0, 0, 0.35),
+          inset 0 1px 2px rgba(0, 0, 0, 0.38),
           inset 0 0 0 1px rgba(255, 255, 255, 0.06);
       }
 
@@ -782,7 +714,6 @@
         outline-offset: 1px;
       }
 
-      /* Status indicator dot before label */
       .sgt-source::before {
         content: "";
         width: 6px;
@@ -910,7 +841,7 @@
         outline-offset: 1px;
       }
 
-      /* Luminance-opposed active pill (settings-panel.css toggle principle) */
+      /* Luminance-opposed active pill (settings-panel.css) */
       .sgt-btn.sgt-on {
         background: rgba(255, 255, 255, 0.9);
         color: #101218;
@@ -949,7 +880,7 @@
         box-sizing: border-box;
         resize: vertical;
         border: 0;
-        background: rgba(8, 9, 14, 0.42);
+        background: rgba(8, 9, 14, 0.45);
         color: var(--sgt-text-primary);
         padding: 14px 16px;
         font: 12.5px/1.5 ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
@@ -976,15 +907,15 @@
         gap: 11px;
         padding: 13px 15px;
         border-radius: 14px;
-        background: rgba(0, 0, 0, 0.28);
+        background: rgba(0, 0, 0, 0.3);
         box-shadow:
-          inset 0 1px 2px rgba(0, 0, 0, 0.32),
+          inset 0 1px 2px rgba(0, 0, 0, 0.34),
           inset 0 0 0 1px var(--sgt-hairline);
       }
 
       .sgt-tuner.sgt-open {
         display: flex;
-        animation: sgt-drawer-in 0.22s var(--sgt-ease);
+        animation: sgt-drawer-in 0.2s var(--sgt-ease);
       }
 
       .sgt-string {
@@ -1015,8 +946,7 @@
           inset 0 0 0 1px var(--sgt-hairline-strong);
       }
 
-      .sgt-string:active,
-      .sgt-string.sgt-plucked {
+      .sgt-string:active {
         transform: scale(0.94);
         background: rgba(255, 255, 255, 0.88);
         color: #101218;
@@ -1133,6 +1063,16 @@
         font-weight: 600;
       }
 
+      @keyframes sgt-overlay-in {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      @keyframes sgt-modal-in {
+        from { opacity: 0; transform: scale(0.96) translateY(6px); }
+        to { opacity: 1; transform: scale(1) translateY(0); }
+      }
+
       @keyframes sgt-pulse {
         0%, 100% { opacity: 0.45; }
         50% { opacity: 1; }
@@ -1146,17 +1086,14 @@
       @media (prefers-reduced-motion: reduce) {
         #${MODAL_ID},
         .sgt-card,
-        .sgt-watermark svg,
+        .sgt-tuner,
         .sgt-btn,
         .sgt-source,
         .sgt-icon,
         .sgt-string,
         .sgt-needle {
-          transition-duration: 0.01ms !important;
           animation: none !important;
-        }
-        .sgt-card {
-          transform: none !important;
+          transition-duration: 0.01ms !important;
         }
       }
     `;
@@ -1169,9 +1106,8 @@
   let activeKeydownHandler = null;
   let activeTuner = null;
   let prevFocus = null;
-  let closeTimer = null;
 
-  function teardownModalListeners() {
+  function closeModal() {
     activeTuner?.destroy();
     activeTuner = null;
     if (activeSongChangeHandler) {
@@ -1182,24 +1118,7 @@
       document.removeEventListener("keydown", activeKeydownHandler, true);
       activeKeydownHandler = null;
     }
-  }
-
-  function closeModal(immediate = false) {
-    clearTimeout(closeTimer);
-    closeTimer = null;
-    teardownModalListeners();
-
-    const existing = document.getElementById(MODAL_ID);
-    if (existing) {
-      if (immediate) {
-        existing.remove();
-      } else {
-        existing.classList.remove("is-open");
-        existing.classList.add("is-closing");
-        closeTimer = setTimeout(() => existing.remove(), 170);
-      }
-    }
-
+    document.getElementById(MODAL_ID)?.remove();
     if (prevFocus && typeof prevFocus.focus === "function") prevFocus.focus();
     prevFocus = null;
   }
@@ -1216,7 +1135,7 @@
 
   async function openModal() {
     injectStyles();
-    closeModal(true);
+    closeModal();
     prevFocus = document.activeElement;
 
     const overlay = document.createElement("div");
@@ -1225,8 +1144,6 @@
 
     overlay.innerHTML = `
       <div class="sgt-card" role="dialog" aria-modal="true" aria-label="Guitar Tabs">
-        <div class="sgt-watermark">${ICONS.watermark}</div>
-
         <div class="sgt-header">
           <div class="sgt-heading-group">
             <span class="sgt-eyebrow">Spicetify · v${VERSION}</span>
@@ -1234,13 +1151,13 @@
             <div class="sgt-now" id="sgt-now" aria-live="polite">Checking current track…</div>
           </div>
           <div class="sgt-window-capsule">
-            <button class="sgt-icon" id="sgt-expand" title="Expand / collapse" aria-label="Expand or collapse" aria-pressed="false">${ICONS.expand}</button>
-            <button class="sgt-icon" id="sgt-close" title="Close (Esc)" aria-label="Close">${ICONS.close}</button>
+            <button class="sgt-icon" id="sgt-expand" title="Expand / collapse" aria-label="Expand or collapse">⛶</button>
+            <button class="sgt-icon" id="sgt-close" title="Close (Esc)" aria-label="Close">&times;</button>
           </div>
         </div>
 
         <div class="sgt-source-dock" id="sgt-sources">
-          ${SOURCES.map((s) => `<button class="sgt-source" data-source="${s.id}" data-state="idle" title="Open ${escapeHtml(s.label)} (Alt+${s.key})"><span class="sgt-source-label">${escapeHtml(s.label)}</span><kbd>Alt+${s.key}</kbd></button>`).join("")}
+          ${SOURCES.map((s) => `<button class="sgt-source" data-source="${s.id}" data-state="idle" title="Open ${escapeHtml(s.label)} (Alt+${s.key})"><span>${escapeHtml(s.label)}</span><kbd>Alt+${s.key}</kbd></button>`).join("")}
         </div>
 
         <div class="sgt-notes">
@@ -1248,14 +1165,14 @@
             <div><span class="sgt-label">Notes &amp; tabs</span><span class="sgt-status" id="sgt-status" aria-live="polite"></span></div>
             <div class="sgt-row">
               <select class="sgt-select" id="sgt-template" aria-label="Insert tab template">
-                <option value="">+ Insert staff…</option>
-                ${Object.keys(TAB_TEMPLATES).map((k) => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("")}
+                <option value="">+ Insert…</option>
+                ${Object.keys(TAB_TEMPLATES).map((k) => `<option value="${escapeHtml(k)}">${escapeHtml(k)} staff</option>`).join("")}
               </select>
               <button class="sgt-btn" id="sgt-copy">Copy</button>
               <button class="sgt-btn" id="sgt-clear">Clear</button>
             </div>
           </div>
-          <textarea class="sgt-textarea" id="sgt-textarea" spellcheck="false" placeholder="Write tabs, chords, capo or tuning notes here. Saved automatically per song."></textarea>
+          <textarea class="sgt-textarea" id="sgt-textarea" spellcheck="false" placeholder="Write tabs, chords, tuning or notes here. Saved automatically per song."></textarea>
         </div>
 
         <div class="sgt-tuner" id="sgt-tuner">
@@ -1264,7 +1181,7 @@
               ${Object.keys(TUNINGS).map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("")}
             </select>
             <div class="sgt-row" id="sgt-strings"></div>
-            <button class="sgt-btn" id="sgt-mic" style="margin-left:auto">${ICONS.mic}<span>Mic</span></button>
+            <button class="sgt-btn" id="sgt-mic" style="margin-left:auto">Mic</button>
           </div>
           <div class="sgt-tuner-display">
             <span class="sgt-note" id="sgt-note">--</span>
@@ -1274,17 +1191,16 @@
         </div>
 
         <div class="sgt-footer">
-          <button class="sgt-btn" id="sgt-tuner-toggle" aria-expanded="false">${ICONS.tuner}<span>Tuner</span></button>
+          <button class="sgt-btn" id="sgt-tuner-toggle" aria-expanded="false">🎸 Tuner</button>
           <div class="sgt-hints">
             <span><kbd>Ctrl+S</kbd> Save</span>
-            <span><kbd>Alt+1–3</kbd> Open tabs</span>
+            <span><kbd>Alt+1-3</kbd> Open tabs</span>
             <span><kbd>Esc</kbd> Close</span>
           </div>
         </div>
       </div>
     `;
     document.body.appendChild(overlay);
-    requestAnimationFrame(() => overlay.classList.add("is-open"));
 
     const $ = (id) => overlay.querySelector(`#${id}`);
     const card = overlay.querySelector(".sgt-card");
@@ -1294,12 +1210,11 @@
     const clearBtn = $("sgt-clear");
     const copyBtn = $("sgt-copy");
     const templateSelect = $("sgt-template");
-    const expandBtn = $("sgt-expand");
     const sourceBtns = Object.fromEntries(SOURCES.map((s) => [s.id, overlay.querySelector(`[data-source="${s.id}"]`)]));
 
     let track = null;
     let clearTimer = null;
-    const links = {};
+    const links = {}; // per-source: { url, direct, pending }
 
     // ── Tuner ──
     const tuningSelect = $("sgt-tuning");
@@ -1322,11 +1237,7 @@
     tuningSelect.addEventListener("change", () => { tuner.stopMic(); tuner.show({ text: "Ready" }); renderStrings(); });
     stringsRow.addEventListener("click", (e) => {
       const btn = e.target.closest(".sgt-string");
-      if (!btn) return;
-      stringsRow.querySelectorAll(".sgt-plucked").forEach((el) => el.classList.remove("sgt-plucked"));
-      btn.classList.add("sgt-plucked");
-      setTimeout(() => btn.classList.remove("sgt-plucked"), 320);
-      tuner.playTone(parseFloat(btn.dataset.freq), btn.dataset.label);
+      if (btn) tuner.playTone(parseFloat(btn.dataset.freq), btn.dataset.label);
     });
     $("sgt-mic").addEventListener("click", tuner.toggleMic);
     tunerToggle.addEventListener("click", () => {
@@ -1345,11 +1256,10 @@
       const link = links[src.id];
       if (link?.pending) {
         const btn = sourceBtns[src.id];
-        const labelEl = btn.querySelector(".sgt-source-label") || btn.firstChild;
-        const label = labelEl.textContent;
-        labelEl.textContent = "Matching…";
+        const label = btn.firstChild.textContent;
+        btn.firstChild.textContent = "Matching…";
         await Promise.race([link.pending, sleep(2500)]);
-        labelEl.textContent = label;
+        btn.firstChild.textContent = label;
       }
       openExternalUrl(links[src.id]?.url || (track ? fallbackUrl(src.id, track) : src.home));
     }
@@ -1448,15 +1358,11 @@
     }
 
     // ── Wiring ──
-    $("sgt-close").addEventListener("click", () => closeModal());
-    expandBtn.addEventListener("click", () => {
-      const wide = card.classList.toggle("sgt-wide");
-      expandBtn.setAttribute("aria-pressed", String(wide));
-      expandBtn.innerHTML = wide ? ICONS.collapse : ICONS.expand;
-    });
+    $("sgt-close").addEventListener("click", closeModal);
+    $("sgt-expand").addEventListener("click", () => card.classList.toggle("sgt-wide"));
 
     activeKeydownHandler = (e) => {
-      if (!overlay.isConnected) return closeModal(true);
+      if (!overlay.isConnected) return closeModal();
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
@@ -1475,7 +1381,7 @@
     };
     document.addEventListener("keydown", activeKeydownHandler, true);
 
-    activeSongChangeHandler = () => { if (overlay.isConnected) syncTrack(); else closeModal(true); };
+    activeSongChangeHandler = () => { if (overlay.isConnected) syncTrack(); else closeModal(); };
     Spicetify.Player.addEventListener("songchange", activeSongChangeHandler);
 
     await syncTrack();

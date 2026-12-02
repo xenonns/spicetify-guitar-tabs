@@ -121,7 +121,6 @@
     }
   }
 
-  // Tries public CORS relays two at a time and returns the first result the validator accepts.
   async function runBoundedRelay(targetUrl, validate, timeoutMs = 4000) {
     const enc = encodeURIComponent(targetUrl);
     const relays = [
@@ -177,7 +176,6 @@
     return `https://www.songsterr.com/a/wsa/${slugify(artist)}-${slugify(best.title || track.cleanTitle || "song")}-tab-s${id}`;
   }
 
-  // Finds a direct page URL by scraping DuckDuckGo Lite results.
   function resolveDirectUrlViaSearch(query, urlPattern) {
     return runBoundedRelay(`https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}`, (html) => {
       if (!html || typeof html !== "string") return null;
@@ -218,7 +216,6 @@
   const tabCache = { songsterr: new Map(), ug: new Map() };
   const tabInFlight = { songsterr: new Map(), ug: new Map() };
 
-  // Resolves a tab source for a track. Always resolves to { url, isDirect }.
   async function resolveTab(id, track) {
     if (!finders[id]) return { url: fallbackUrl(id, track), isDirect: false };
     const cache = tabCache[id];
@@ -275,7 +272,6 @@
 
   // ───────────────────────── Pitch detection ─────────────────────────
 
-  // YIN pitch detection. Returns frequency in Hz, or -1 when there is no clear pitch.
   function detectPitchYIN(buffer, sampleRate) {
     const halfLen = Math.floor(buffer.length / 2);
     let energy = 0;
@@ -320,7 +316,6 @@
     return freq >= 35 && freq <= 1200 ? freq : -1;
   }
 
-  // Compares a frequency to the nearest string in the tuning (or the nearest chromatic note if far off).
   function evaluatePitch(freq, strings) {
     let best = null;
     for (const [label, target] of strings) {
@@ -488,7 +483,7 @@
     return { playTone, toggleMic, stopMic, destroy, show };
   }
 
-  // ───────────────────────── Styles (Liquid Glass + Apple HIG) ─────────────────────────
+  // ───────────────────────── Styles (Matte Frosted Bento) ─────────────────────────
 
   function injectStyles() {
     if (document.getElementById(STYLE_ID)) return;
@@ -496,24 +491,6 @@
     style.id = STYLE_ID;
     style.textContent = `
       #${MODAL_ID} {
-        --sgt-text-primary: hsla(0, 0%, 100%, 0.92);
-        --sgt-text-secondary: hsla(0, 0%, 100%, 0.60);
-        --sgt-text-tertiary: hsla(0, 0%, 100%, 0.36);
-        --sgt-tint: rgba(255, 255, 255, 0.06);
-        --sgt-tint-hover: rgba(255, 255, 255, 0.11);
-        --sgt-hairline: rgba(255, 255, 255, 0.09);
-        --sgt-hairline-strong: rgba(255, 255, 255, 0.18);
-        --sgt-success: rgba(110, 231, 160, 0.95);
-        --sgt-warning: rgba(255, 195, 110, 0.95);
-        --sgt-liquid-edge:
-          inset 0 1px 0 rgba(255, 255, 255, 0.34),
-          inset 0 0 0 1px rgba(255, 255, 255, 0.12),
-          inset 0 -1px 0 rgba(255, 255, 255, 0.18);
-        --sgt-liquid-cast:
-          0 32px 72px -12px rgba(6, 8, 16, 0.78),
-          0 10px 24px -4px rgba(6, 8, 16, 0.45);
-        --sgt-ease: cubic-bezier(0.23, 1, 0.32, 1);
-
         position: fixed;
         inset: 0;
         z-index: 99999;
@@ -521,38 +498,36 @@
         align-items: center;
         justify-content: center;
         padding: 20px;
-        background: rgba(6, 8, 14, 0.62);
-        -webkit-backdrop-filter: blur(10px) saturate(1.4);
-        backdrop-filter: blur(10px) saturate(1.4);
+        background: rgba(0, 0, 0, 0.36);
         font-family: var(--encore-body-font-stack, var(--font-family, CircularSp, -apple-system, BlinkMacSystemFont, system-ui, sans-serif));
         -webkit-font-smoothing: antialiased;
-        animation: sgt-overlay-in 0.2s var(--sgt-ease);
+        animation: sgt-fade-in 0.18s ease-out;
       }
 
-      /* ── Liquid Glass Surface ───────────────────────────────────────── */
+      /* Main translucent matte glass canvas */
       .sgt-card {
-        position: relative;
         width: 100%;
-        max-width: 660px;
+        max-width: 720px;
         max-height: 88vh;
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 16px;
         padding: 22px 24px 18px;
-        border-radius: 18px;
-        color: var(--sgt-text-primary);
-        background: linear-gradient(165deg, rgba(34, 36, 46, 0.9) 0%, rgba(18, 19, 26, 0.95) 100%);
-        box-shadow: var(--sgt-liquid-cast), var(--sgt-liquid-edge);
-        animation: sgt-modal-in 0.24s var(--sgt-ease);
-        transition: max-width 0.28s var(--sgt-ease), height 0.28s var(--sgt-ease);
+        border-radius: 22px;
+        color: rgba(255, 255, 255, 0.94);
+        background: rgba(20, 20, 24, 0.48);
+        -webkit-backdrop-filter: blur(32px) saturate(1.15);
+        backdrop-filter: blur(32px) saturate(1.15);
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+        animation: sgt-scale-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
       }
 
       .sgt-card.sgt-wide {
-        max-width: 1080px;
+        max-width: 1120px;
         height: 88vh;
       }
 
-      /* ── Layout Helpers ─────────────────────────────────────────────── */
       .sgt-row {
         display: flex;
         align-items: center;
@@ -564,153 +539,123 @@
         justify-content: space-between;
       }
 
-      /* ── Header & Grouped Window Capsule (GroupedViewControls.css) ───── */
-      .sgt-header {
+      /* ── Top Utility Bar (Track pill + Window controls) ─────────────── */
+      .sgt-topbar {
         display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 16px;
+        align-items: center;
+        gap: 10px;
       }
 
-      .sgt-heading-group {
-        display: flex;
-        flex-direction: column;
-        gap: 3px;
-        min-width: 0;
+      .sgt-now-pill {
         flex: 1;
+        min-width: 0;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 14px;
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.22);
+        border: 1px solid rgba(255, 255, 255, 0.06);
       }
 
-      .sgt-eyebrow {
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: var(--sgt-text-tertiary);
-      }
-
-      .sgt-title {
-        margin: 0;
-        font-size: 20px;
-        font-weight: 700;
-        letter-spacing: -0.025em;
-        line-height: 1.15;
-        color: var(--sgt-text-primary);
+      .sgt-now-icon {
+        color: rgba(255, 255, 255, 0.45);
+        flex-shrink: 0;
+        display: flex;
       }
 
       .sgt-now {
-        margin-top: 2px;
         font-size: 13px;
-        line-height: 1.35;
-        color: var(--sgt-text-secondary);
+        color: rgba(255, 255, 255, 0.62);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
 
       .sgt-now strong {
-        color: var(--sgt-text-primary);
+        color: #fff;
         font-weight: 600;
       }
 
-      .sgt-window-capsule {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 4px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.07);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.22),
-          inset 0 0 0 1px rgba(255, 255, 255, 0.09);
-        flex-shrink: 0;
-      }
-
-      .sgt-icon {
+      .sgt-win-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 30px;
-        height: 30px;
-        padding: 0;
-        border: 0;
-        border-radius: 50%;
-        background: transparent;
-        color: var(--sgt-text-secondary);
-        font-size: 15px;
+        gap: 6px;
+        height: 40px;
+        min-width: 40px;
+        padding: 0 12px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: rgba(255, 255, 255, 0.78);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 500;
         cursor: pointer;
-        transition:
-          background-color 0.15s ease,
-          color 0.15s ease,
-          transform 0.14s var(--sgt-ease);
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
       }
 
-      .sgt-icon:hover {
-        background: rgba(255, 255, 255, 0.12);
+      .sgt-win-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.16);
         color: #fff;
       }
 
-      .sgt-icon:active {
-        transform: scale(0.93);
-      }
-
-      .sgt-icon:focus-visible {
-        outline: 2px solid var(--sgt-text-primary);
+      .sgt-win-btn:focus-visible {
+        outline: 2px solid rgba(255, 255, 255, 0.7);
         outline-offset: 1px;
       }
 
-      /* ── Tab Source Dock (Frosted Pill Strip) ───────────────────────── */
-      .sgt-source-dock {
+      .sgt-win-btn span {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.45);
+      }
+
+      /* ── Section Header + Right-Aligned Tab Source Buttons ──────────── */
+      .sgt-section-head {
         display: flex;
         align-items: center;
-        gap: 6px;
+        justify-content: space-between;
+        gap: 12px;
         flex-wrap: wrap;
-        padding: 5px;
-        border-radius: 13px;
-        background: rgba(0, 0, 0, 0.28);
-        box-shadow:
-          inset 0 1px 2px rgba(0, 0, 0, 0.38),
-          inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+
+      .sgt-title {
+        margin: 0;
+        font-size: 21px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: #fff;
       }
 
       .sgt-source {
         position: relative;
-        flex: 1 1 auto;
         display: inline-flex;
         align-items: center;
-        justify-content: center;
-        gap: 7px;
-        height: 34px;
-        padding: 0 14px;
-        border: 0;
-        border-radius: 9px;
-        background: var(--sgt-tint);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.16),
-          inset 0 0 0 1px var(--sgt-hairline);
-        color: var(--sgt-text-primary);
+        gap: 8px;
+        height: 36px;
+        padding: 0 13px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.055);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: rgba(255, 255, 255, 0.9);
+        font-family: inherit;
         font-size: 12.5px;
-        font-weight: 600;
-        letter-spacing: 0.005em;
+        font-weight: 500;
         cursor: pointer;
-        transition:
-          background-color 0.16s ease,
-          box-shadow 0.16s ease,
-          transform 0.14s var(--sgt-ease);
+        transition: background-color 0.15s ease, border-color 0.15s ease;
       }
 
       .sgt-source:hover {
-        background: var(--sgt-tint-hover);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.26),
-          inset 0 0 0 1px var(--sgt-hairline-strong);
-      }
-
-      .sgt-source:active {
-        transform: scale(0.97);
+        background: rgba(255, 255, 255, 0.11);
+        border-color: rgba(255, 255, 255, 0.16);
+        color: #fff;
       }
 
       .sgt-source:focus-visible {
-        outline: 2px solid var(--sgt-text-primary);
+        outline: 2px solid rgba(255, 255, 255, 0.7);
         outline-offset: 1px;
       }
 
@@ -719,171 +664,134 @@
         width: 6px;
         height: 6px;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.28);
         flex-shrink: 0;
-        transition: background-color 0.2s ease, box-shadow 0.2s ease;
       }
 
       .sgt-source[data-state="direct"]::before {
-        background: var(--sgt-success);
-        box-shadow: 0 0 8px rgba(110, 231, 160, 0.65);
+        background: #34d399;
       }
 
       .sgt-source[data-state="pending"]::before {
-        background: var(--sgt-warning);
-        box-shadow: 0 0 8px rgba(255, 195, 110, 0.55);
-        animation: sgt-pulse 1.2s ease-in-out infinite;
+        background: #fbbf24;
       }
 
       .sgt-source kbd {
-        margin-left: auto;
-        padding: 1px 5px;
-        border-radius: 5px;
-        background: rgba(255, 255, 255, 0.07);
-        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-        color: var(--sgt-text-secondary);
+        margin-left: 2px;
         font-family: inherit;
-        font-size: 10px;
-        font-weight: 600;
+        font-size: 10.5px;
+        color: rgba(255, 255, 255, 0.42);
       }
 
-      /* ── Inset Grouped Notes Card (settings-panel.css inspired) ────── */
+      /* ── Bento Card: Notes & Tabs ───────────────────────────────────── */
       .sgt-notes {
         display: flex;
         flex-direction: column;
+        gap: 12px;
         flex: 1;
         min-height: 0;
-        border-radius: 14px;
-        background: var(--sgt-tint);
-        box-shadow: inset 0 0 0 1px var(--sgt-hairline);
-        overflow: hidden;
+        padding: 16px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
       }
 
-      .sgt-notes-bar {
-        display: flex;
+      .sgt-card-title {
+        display: inline-flex;
         align-items: center;
-        justify-content: space-between;
         gap: 8px;
-        flex-wrap: wrap;
-        padding: 10px 14px;
-        background: rgba(255, 255, 255, 0.02);
-        box-shadow: inset 0 -1px 0 var(--sgt-hairline);
+        font-size: 13.5px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.9);
       }
 
-      .sgt-label {
-        font-size: 12.5px;
-        font-weight: 600;
-        color: var(--sgt-text-primary);
+      .sgt-card-title svg {
+        color: rgba(255, 255, 255, 0.55);
       }
 
       .sgt-status {
+        font-size: 11px;
+        font-weight: 500;
+        color: #34d399;
+        margin-left: 8px;
+      }
+
+      /* Segmented Pill Tray (matches reference dashboard switcher) */
+      .sgt-segment-tray {
         display: inline-flex;
         align-items: center;
-        margin-left: 8px;
-        padding: 1px 8px;
-        border-radius: 999px;
-        background: rgba(110, 231, 160, 0.14);
-        box-shadow: inset 0 0 0 1px rgba(110, 231, 160, 0.28);
-        color: var(--sgt-success);
-        font-size: 11px;
-        font-weight: 600;
+        gap: 3px;
+        padding: 3px;
+        border-radius: 10px;
+        background: rgba(0, 0, 0, 0.24);
+        border: 1px solid rgba(255, 255, 255, 0.06);
       }
 
-      .sgt-status:empty {
-        display: none;
-      }
-
-      /* ── Buttons & Selects (primitives.css) ─────────────────────────── */
       .sgt-btn,
       .sgt-select {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        height: 29px;
+        height: 28px;
         padding: 0 11px;
         border: 0;
-        border-radius: 8px;
-        background: var(--sgt-tint);
-        box-shadow: inset 0 0 0 1px var(--sgt-hairline);
-        color: var(--sgt-text-primary);
+        border-radius: 7px;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.72);
         font-family: inherit;
         font-size: 12px;
-        font-weight: 600;
+        font-weight: 500;
         cursor: pointer;
-        transition:
-          background-color 0.15s ease,
-          box-shadow 0.15s ease,
-          color 0.15s ease,
-          transform 0.12s var(--sgt-ease);
+        transition: background-color 0.14s ease, color 0.14s ease;
       }
 
       .sgt-btn:hover:not(:disabled),
       .sgt-select:hover:not(:disabled) {
-        background: var(--sgt-tint-hover);
-        box-shadow: inset 0 0 0 1px var(--sgt-hairline-strong);
-      }
-
-      .sgt-btn:active:not(:disabled) {
-        transform: scale(0.96);
+        background: rgba(255, 255, 255, 0.09);
+        color: #fff;
       }
 
       .sgt-btn:disabled,
       .sgt-select:disabled {
-        opacity: 0.42;
+        opacity: 0.4;
         cursor: not-allowed;
       }
 
       .sgt-btn:focus-visible,
       .sgt-select:focus-visible,
       .sgt-textarea:focus-visible {
-        outline: 2px solid var(--sgt-text-primary);
+        outline: 2px solid rgba(255, 255, 255, 0.7);
         outline-offset: 1px;
       }
 
-      /* Luminance-opposed active pill (settings-panel.css) */
       .sgt-btn.sgt-on {
-        background: rgba(255, 255, 255, 0.9);
-        color: #101218;
-        box-shadow:
-          0 2px 10px rgba(255, 255, 255, 0.18),
-          inset 0 1px 0 #fff;
+        background: rgba(255, 255, 255, 0.14);
+        color: #fff;
       }
 
-      .sgt-btn.sgt-on:hover:not(:disabled) {
-        background: #fff;
-        color: #090b10;
-      }
-
-      /* Destructive arm state for Clear */
       .sgt-btn[data-armed="true"] {
-        background: rgba(255, 95, 95, 0.2);
-        box-shadow: inset 0 0 0 1px rgba(255, 110, 110, 0.42);
-        color: rgba(255, 145, 145, 0.98);
+        background: rgba(248, 113, 113, 0.2);
+        color: #fca5a5;
       }
 
       .sgt-select {
-        padding-right: 8px;
         color-scheme: dark;
       }
 
       .sgt-select option {
-        background: #1a1b24;
+        background: #1c1c20;
         color: #f4f4f6;
       }
 
-      /* ── Monospace Tab Editor ───────────────────────────────────────── */
       .sgt-textarea {
         flex: 1;
-        min-height: 225px;
+        min-height: 220px;
         width: 100%;
         box-sizing: border-box;
         resize: vertical;
-        border: 0;
-        background: rgba(8, 9, 14, 0.45);
-        color: var(--sgt-text-primary);
-        padding: 14px 16px;
-        font: 12.5px/1.5 ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+        background: rgba(0, 0, 0, 0.2);
+        color: rgba(255, 255, 255, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 12px;
+        padding: 13px 15px;
+        font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         white-space: pre;
         overflow: auto;
         scrollbar-width: thin;
@@ -891,7 +799,7 @@
       }
 
       .sgt-textarea::placeholder {
-        color: var(--sgt-text-tertiary);
+        color: rgba(255, 255, 255, 0.34);
         font-family: var(--encore-body-font-stack, system-ui, sans-serif);
       }
 
@@ -900,104 +808,77 @@
         font-size: 13.5px;
       }
 
-      /* ── Collapsible Liquid Glass Tuner ─────────────────────────────── */
+      /* ── Bento Card: Tuner ──────────────────────────────────────────── */
       .sgt-tuner {
         display: none;
         flex-direction: column;
-        gap: 11px;
-        padding: 13px 15px;
-        border-radius: 14px;
-        background: rgba(0, 0, 0, 0.3);
-        box-shadow:
-          inset 0 1px 2px rgba(0, 0, 0, 0.34),
-          inset 0 0 0 1px var(--sgt-hairline);
+        gap: 12px;
+        padding: 14px 16px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
       }
 
       .sgt-tuner.sgt-open {
         display: flex;
-        animation: sgt-drawer-in 0.2s var(--sgt-ease);
       }
 
       .sgt-string {
-        min-width: 36px;
-        height: 29px;
-        padding: 0 9px;
+        min-width: 34px;
+        height: 28px;
+        padding: 0 8px;
         border: 0;
-        border-radius: 8px;
-        background: var(--sgt-tint);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.16),
-          inset 0 0 0 1px var(--sgt-hairline);
-        color: var(--sgt-text-primary);
+        border-radius: 7px;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.85);
+        font-family: inherit;
         font-size: 12px;
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
+        font-weight: 600;
         cursor: pointer;
-        transition:
-          background-color 0.14s ease,
-          box-shadow 0.14s ease,
-          transform 0.12s var(--sgt-ease);
+        transition: background-color 0.14s ease, color 0.14s ease;
       }
 
       .sgt-string:hover {
-        background: var(--sgt-tint-hover);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.28),
-          inset 0 0 0 1px var(--sgt-hairline-strong);
-      }
-
-      .sgt-string:active {
-        transform: scale(0.94);
-        background: rgba(255, 255, 255, 0.88);
-        color: #101218;
+        background: rgba(255, 255, 255, 0.11);
+        color: #fff;
       }
 
       .sgt-string:focus-visible {
-        outline: 2px solid var(--sgt-text-primary);
-        outline-offset: 1px;
+        outline: 2px solid rgba(255, 255, 255, 0.7);
       }
 
-      .sgt-tuner-display {
+      .sgt-tuner-row {
         display: flex;
         align-items: center;
-        gap: 12px;
-        padding: 8px 12px;
-        border-radius: 10px;
-        background: rgba(255, 255, 255, 0.03);
-        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+        gap: 14px;
       }
 
       .sgt-note {
-        min-width: 48px;
-        font-size: 22px;
-        font-weight: 800;
-        letter-spacing: -0.03em;
+        min-width: 44px;
+        font-size: 20px;
+        font-weight: 700;
         font-variant-numeric: tabular-nums;
-        color: var(--sgt-text-primary);
-        transition: color 0.15s ease, text-shadow 0.15s ease;
+        color: #fff;
       }
 
       .sgt-note.sgt-ok {
-        color: var(--sgt-success);
-        text-shadow: 0 0 14px rgba(110, 231, 160, 0.45);
+        color: #34d399;
       }
 
       .sgt-readout {
-        flex: 1;
+        min-width: 170px;
         font-size: 11.5px;
-        color: var(--sgt-text-secondary);
-        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        color: rgba(255, 255, 255, 0.58);
+        font-family: ui-monospace, Menlo, Consolas, monospace;
       }
 
-      /* Recessed Cents Groove (settings-panel.css slider track) */
+      /* Clean horizontal progress-style cents bar */
       .sgt-meter {
         position: relative;
-        height: 8px;
+        flex: 1;
+        height: 6px;
         border-radius: 999px;
-        background: rgba(0, 0, 0, 0.46);
-        box-shadow:
-          inset 0 1px 2px rgba(0, 0, 0, 0.5),
-          inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+        background: rgba(255, 255, 255, 0.1);
         overflow: visible;
       }
 
@@ -1005,8 +886,8 @@
         content: "";
         position: absolute;
         left: 50%;
-        top: -2px;
-        bottom: -2px;
+        top: -3px;
+        bottom: -3px;
         width: 2px;
         margin-left: -1px;
         border-radius: 2px;
@@ -1016,21 +897,19 @@
 
       .sgt-needle {
         position: absolute;
-        top: 1px;
-        bottom: 1px;
-        width: 12px;
-        margin-left: -6px;
+        top: 0;
+        bottom: 0;
+        width: 14px;
+        margin-left: -7px;
         left: 50%;
         border-radius: 999px;
-        background: var(--sgt-warning);
-        box-shadow: 0 0 10px rgba(255, 195, 110, 0.55);
-        transition: left 0.08s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+        background: #fbbf24;
+        transition: left 0.08s ease, background-color 0.15s ease;
         z-index: 2;
       }
 
       .sgt-needle.sgt-ok {
-        background: var(--sgt-success);
-        box-shadow: 0 0 12px rgba(110, 231, 160, 0.75);
+        background: #34d399;
       }
 
       /* ── Footer ─────────────────────────────────────────────────────── */
@@ -1040,61 +919,44 @@
         justify-content: space-between;
         gap: 10px;
         flex-wrap: wrap;
-        padding-top: 2px;
-        font-size: 11px;
-        color: var(--sgt-text-tertiary);
+        font-size: 11.5px;
+        color: rgba(255, 255, 255, 0.42);
       }
 
-      .sgt-hints {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-      }
-
-      .sgt-hints kbd {
-        padding: 1px 5px;
-        border-radius: 4px;
-        background: rgba(255, 255, 255, 0.05);
-        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-        color: var(--sgt-text-secondary);
+      .sgt-footer-btn {
+        height: 32px;
+        padding: 0 13px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.055);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: rgba(255, 255, 255, 0.85);
         font-family: inherit;
-        font-size: 10px;
-        font-weight: 600;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
       }
 
-      @keyframes sgt-overlay-in {
+      .sgt-footer-btn:hover {
+        background: rgba(255, 255, 255, 0.11);
+        border-color: rgba(255, 255, 255, 0.16);
+        color: #fff;
+      }
+
+      .sgt-footer-btn.sgt-on {
+        background: rgba(255, 255, 255, 0.15);
+        border-color: rgba(255, 255, 255, 0.24);
+        color: #fff;
+      }
+
+      @keyframes sgt-fade-in {
         from { opacity: 0; }
         to { opacity: 1; }
       }
 
-      @keyframes sgt-modal-in {
-        from { opacity: 0; transform: scale(0.96) translateY(6px); }
-        to { opacity: 1; transform: scale(1) translateY(0); }
-      }
-
-      @keyframes sgt-pulse {
-        0%, 100% { opacity: 0.45; }
-        50% { opacity: 1; }
-      }
-
-      @keyframes sgt-drawer-in {
-        from { opacity: 0; transform: translateY(-4px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        #${MODAL_ID},
-        .sgt-card,
-        .sgt-tuner,
-        .sgt-btn,
-        .sgt-source,
-        .sgt-icon,
-        .sgt-string,
-        .sgt-needle {
-          animation: none !important;
-          transition-duration: 0.01ms !important;
-        }
+      @keyframes sgt-scale-in {
+        from { opacity: 0; transform: scale(0.98); }
+        to { opacity: 1; transform: scale(1); }
       }
     `;
     document.head.appendChild(style);
@@ -1144,26 +1006,32 @@
 
     overlay.innerHTML = `
       <div class="sgt-card" role="dialog" aria-modal="true" aria-label="Guitar Tabs">
-        <div class="sgt-header">
-          <div class="sgt-heading-group">
-            <span class="sgt-eyebrow">Spicetify · v${VERSION}</span>
-            <h2 class="sgt-title">Guitar Tabs</h2>
+        <div class="sgt-topbar">
+          <div class="sgt-now-pill">
+            <span class="sgt-now-icon" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M6 13c0 1.105-1.12 2-2.5 2S1 14.105 1 13c0-1.104 1.12-2 2.5-2s2.5.896 2.5 2zm9-2c0 1.105-1.12 2-2.5 2s-2.5-.895-2.5-2 1.12-2 2.5-2 2.5.895 2.5 2z"/><path fill-rule="evenodd" d="M14 11V2h1v9h-1zM6 3v10H5V3h1z"/><path d="M5 2.905a1 1 0 0 1 .9-.995l8-.8a1 1 0 0 1 1.1.995V3L5 4V2.905z"/></svg>
+            </span>
             <div class="sgt-now" id="sgt-now" aria-live="polite">Checking current track…</div>
           </div>
-          <div class="sgt-window-capsule">
-            <button class="sgt-icon" id="sgt-expand" title="Expand / collapse" aria-label="Expand or collapse">⛶</button>
-            <button class="sgt-icon" id="sgt-close" title="Close (Esc)" aria-label="Close">&times;</button>
-          </div>
+          <button class="sgt-win-btn" id="sgt-expand" title="Expand / collapse" aria-label="Expand or collapse">⛶</button>
+          <button class="sgt-win-btn" id="sgt-close" title="Close (Esc)" aria-label="Close"><span>Esc</span>&times;</button>
         </div>
 
-        <div class="sgt-source-dock" id="sgt-sources">
-          ${SOURCES.map((s) => `<button class="sgt-source" data-source="${s.id}" data-state="idle" title="Open ${escapeHtml(s.label)} (Alt+${s.key})"><span>${escapeHtml(s.label)}</span><kbd>Alt+${s.key}</kbd></button>`).join("")}
+        <div class="sgt-section-head">
+          <h2 class="sgt-title">Guitar Tabs</h2>
+          <div class="sgt-row" id="sgt-sources">
+            ${SOURCES.map((s) => `<button class="sgt-source" data-source="${s.id}" data-state="idle" title="Open ${escapeHtml(s.label)} (Alt+${s.key})"><span class="sgt-source-name">${escapeHtml(s.label)}</span><kbd>Alt+${s.key}</kbd></button>`).join("")}
+          </div>
         </div>
 
         <div class="sgt-notes">
-          <div class="sgt-notes-bar">
-            <div><span class="sgt-label">Notes &amp; tabs</span><span class="sgt-status" id="sgt-status" aria-live="polite"></span></div>
-            <div class="sgt-row">
+          <div class="sgt-row sgt-spread">
+            <div class="sgt-card-title">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 3.5h10M3 8h10M3 12.5h6"/></svg>
+              <span>Notes &amp; tabs</span>
+              <span class="sgt-status" id="sgt-status" aria-live="polite"></span>
+            </div>
+            <div class="sgt-segment-tray">
               <select class="sgt-select" id="sgt-template" aria-label="Insert tab template">
                 <option value="">+ Insert…</option>
                 ${Object.keys(TAB_TEMPLATES).map((k) => `<option value="${escapeHtml(k)}">${escapeHtml(k)} staff</option>`).join("")}
@@ -1176,27 +1044,27 @@
         </div>
 
         <div class="sgt-tuner" id="sgt-tuner">
-          <div class="sgt-row">
-            <select class="sgt-select" id="sgt-tuning" aria-label="Tuning">
-              ${Object.keys(TUNINGS).map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("")}
-            </select>
-            <div class="sgt-row" id="sgt-strings"></div>
-            <button class="sgt-btn" id="sgt-mic" style="margin-left:auto">Mic</button>
+          <div class="sgt-row sgt-spread">
+            <div class="sgt-segment-tray">
+              <select class="sgt-select" id="sgt-tuning" aria-label="Tuning">
+                ${Object.keys(TUNINGS).map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("")}
+              </select>
+              <div class="sgt-row" id="sgt-strings" style="gap:2px"></div>
+            </div>
+            <div class="sgt-segment-tray">
+              <button class="sgt-btn" id="sgt-mic">Mic</button>
+            </div>
           </div>
-          <div class="sgt-tuner-display">
+          <div class="sgt-tuner-row">
             <span class="sgt-note" id="sgt-note">--</span>
             <span class="sgt-readout" id="sgt-readout">Click a string to hear it, or start the mic.</span>
+            <div class="sgt-meter"><div class="sgt-needle" id="sgt-needle"></div></div>
           </div>
-          <div class="sgt-meter"><div class="sgt-needle" id="sgt-needle"></div></div>
         </div>
 
         <div class="sgt-footer">
-          <button class="sgt-btn" id="sgt-tuner-toggle" aria-expanded="false">🎸 Tuner</button>
-          <div class="sgt-hints">
-            <span><kbd>Ctrl+S</kbd> Save</span>
-            <span><kbd>Alt+1-3</kbd> Open tabs</span>
-            <span><kbd>Esc</kbd> Close</span>
-          </div>
+          <button class="sgt-footer-btn" id="sgt-tuner-toggle" aria-expanded="false">🎸 Tuner</button>
+          <span>Ctrl+S save · Alt+1-3 open tabs · Esc close</span>
         </div>
       </div>
     `;
@@ -1256,10 +1124,11 @@
       const link = links[src.id];
       if (link?.pending) {
         const btn = sourceBtns[src.id];
-        const label = btn.firstChild.textContent;
-        btn.firstChild.textContent = "Matching…";
+        const nameEl = btn.querySelector(".sgt-source-name");
+        const label = nameEl.textContent;
+        nameEl.textContent = "Matching…";
         await Promise.race([link.pending, sleep(2500)]);
-        btn.firstChild.textContent = label;
+        nameEl.textContent = label;
       }
       openExternalUrl(links[src.id]?.url || (track ? fallbackUrl(src.id, track) : src.home));
     }
